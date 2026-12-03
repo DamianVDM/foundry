@@ -1,0 +1,119 @@
+---
+import '../styles/global.css';
+import { Image } from 'astro:assets';
+import { site } from '../site.config';
+import Address from '../components/Address.astro';
+import { url, stripBase } from '../utils/url';
+
+interface Props {
+  title?: string;
+  description?: string;
+}
+
+const { title, description = site.description } = Astro.props;
+const pageTitle = title ? `${title} | ${site.name}` : `${site.name} | ${site.tagline}`;
+
+const path = stripBase(Astro.url.pathname);
+const footerLinks = site.nav.filter((link) => link.inFooter);
+const { footer } = site;
+
+const isActive = (link: { href: string; match?: string }) => {
+  const target = (link.match ?? link.href).split('#')[0].replace(/\/+$/, '') || '/';
+  return target === '/' ? path === '/' : path === target || path.startsWith(`${target}/`);
+};
+
+// Chat widget: only loaded when a Crisp website ID is provided at build time.
+const crispId = import.meta.env.PUBLIC_CRISP_WEBSITE_ID;
+const crispScript = crispId
+  ? `window.$crisp=[];window.CRISP_WEBSITE_ID=${JSON.stringify(crispId)};(function(){var d=document;var s=d.createElement("script");s.src="https://client.crisp.chat/l.js";s.async=1;d.getElementsByTagName("head")[0].appendChild(s);})();`
+  : null;
+---
+
+<!doctype html>
+<html lang={site.locale}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content={description} />
+    <meta name="generator" content={Astro.generator} />
+    <link rel="icon" type="image/svg+xml" href={url('/favicon.svg')} />
+    <title>{pageTitle}</title>
+    {crispScript && <script is:inline set:html={crispScript} />}
+  </head>
+  <body>
+    <nav class="navbar">
+      <div class="container nav-content">
+        <a href={url('/')} class="logo">
+          <Image
+            src={site.logo}
+            alt={`${site.name} logo`}
+            class="logo-img"
+            width={24}
+            height={24}
+            loading="eager"
+          />
+          <span class="logo-text">{site.name}</span>
+        </a>
+        <ul class="nav-links">
+          {site.nav.map((link) => (
+            <li>
+              <a href={url(link.href)} class:list={{ active: isActive(link) }}>{link.label}</a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </nav>
+
+    <main>
+      <slot />
+    </main>
+
+    <footer class="footer">
+      <div class="container footer-content">
+        <div class="footer-brand">
+          <div class="logo">
+            <Image
+              src={site.logo}
+              alt={`${site.name} logo`}
+              class="logo-img"
+              width={24}
+              height={24}
+              loading="lazy"
+            />
+            <span class="logo-text">{site.name}</span>
+          </div>
+          <p>{site.tagline}</p>
+          {site.social.length > 0 && (
+            <ul class="footer-social">
+              {site.social.map((s) => (
+                <li>
+                  <a href={s.href} target="_blank" rel="noopener noreferrer">{s.label}</a>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+        <div class="footer-links">
+          <h4>{footer.productsHeading}</h4>
+          <ul>
+            {site.products.map((p) => (
+              <li><a href={url(`/products/${p.slug}`)}>{p.name}</a></li>
+            ))}
+            {footerLinks.map((link) => (
+              <li><a href={url(link.href)}>{link.label}</a></li>
+            ))}
+          </ul>
+        </div>
+        <div class="footer-contact">
+          <h4>{footer.contactHeading}</h4>
+          <p><strong>{footer.emailLabel}</strong> <a href={`mailto:${site.contact.email}`}>{site.contact.email}</a></p>
+          <p><strong>{footer.phoneLabel}</strong> {site.contact.phone}</p>
+          <Address lines={site.contact.address} />
+        </div>
+      </div>
+      <div class="container footer-bottom">
+        <p>&copy; {new Date().getFullYear()} {site.name}. {footer.rights}</p>
+      </div>
+    </footer>
+  </body>
+</html>

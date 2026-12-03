@@ -1,0 +1,806 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Address from '../components/Address.astro';
+import { site } from '../site.config';
+import { url } from '../utils/url';
+
+const { contact, regions, products, contactPage: page } = site;
+const { form, modal } = page;
+
+// One category per product section, keyed by a stable id. The section's group
+// headings become the selectable specific products.
+const categories = products.map((product) => ({
+  label: product.name,
+  options: product.sections.map((section, sectionIndex) => ({
+    id: `${product.slug}:${sectionIndex}`,
+    label: section.title,
+    choices: [...section.groups.map((group) => group.heading), form.otherChoice],
+  })),
+}));
+const choicesByCategoryId = Object.fromEntries(
+  categories.flatMap((c) => c.options.map((o) => [o.id, o.choices])),
+);
+---
+
+<Layout title={page.title} description={page.metaDescription.replace('{name}', site.name)}>
+  <header class="page-header">
+    <div class="header-overlay"></div>
+    <div class="container header-content">
+      <h1>{page.headerTitle}</h1>
+      <p>{page.headerSubtitle}</p>
+    </div>
+  </header>
+
+  <div class="content-section container">
+    <div class="contact-grid">
+
+      <div class="contact-info">
+        <h2>{page.infoHeading}</h2>
+        <p>{page.infoIntro.replace('{hours}', contact.hours)}</p>
+
+        <div class="info-block">
+          <h3>{page.directSalesHeading}</h3>
+          <p><strong>{page.phoneLabel}</strong> {contact.phone}</p>
+          <p><strong>{page.emailLabel}</strong> <a href={`mailto:${contact.email}`}>{contact.email}</a></p>
+        </div>
+
+        <div class="info-block">
+          <h3>{page.addressHeading}</h3>
+          <Address lines={contact.address} />
+        </div>
+      </div>
+
+      <div class="contact-form-container spec-card highlight-card" data-badge={form.highlightLabel}>
+        <h2>{form.heading}</h2>
+        <form id="quoteForm" class="contact-form">
+
+          <div class="form-group">
+            <label for="clientName">{form.nameLabel}</label>
+            <input type="text" id="clientName" name="clientName" required placeholder={form.namePlaceholder} />
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="clientEmail">{form.emailLabel}</label>
+              <input type="email" id="clientEmail" name="clientEmail" required placeholder={form.emailPlaceholder} />
+            </div>
+
+            <div class="form-group">
+              <label for="clientPhone">{form.phoneLabel}</label>
+              <div class="phone-input-wrapper">
+                <select id="countryCode" name="countryCode" required class="country-code-select">
+                  {regions.map((region, i) => (
+                    <option value={region.code} selected={i === 0}>{region.flag} {region.label} ({region.code})</option>
+                  ))}
+                </select>
+                <input type="tel" id="clientPhone" name="clientPhone" required placeholder={form.phonePlaceholder} />
+              </div>
+            </div>
+          </div>
+
+          <div class="product-selector-box">
+            <span class="selector-box-title">{form.selectorTitle}</span>
+
+            <div class="form-group">
+              <label for="productCategory">{form.categoryLabel}</label>
+              <select id="productCategory" name="productCategory">
+                <option value="">{form.categoryPlaceholder}</option>
+                {categories.map((category) => (
+                  <optgroup label={category.label}>
+                    {category.options.map((option) => (
+                      <option value={option.id}>{option.label}</option>
+                    ))}
+                  </optgroup>
+                ))}
+              </select>
+            </div>
+
+            <div class="form-group hidden" id="subProductGroup">
+              <label for="subProduct">{form.subProductLabel}</label>
+              <div class="sub-product-action-row">
+                <select id="subProduct" name="subProduct">
+                  <option value="">{form.subProductPlaceholder}</option>
+                </select>
+                <button type="button" id="addProductBtn" class="btn-add-product" disabled>
+                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="12" y1="5" x2="12" y2="19"></line>
+                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                  </svg>
+                  {form.addButton}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <span class="selected-products-title">{form.itemsLabel}</span>
+            <div id="selectedProductsContainer" class="selected-products-container" data-empty-text={form.noItems} data-remove-label={form.removeLabel}>
+              <span class="no-products-text">{form.noItems}</span>
+            </div>
+            <span id="productValidationError" class="validation-error hidden">⚠️ {form.itemsError}</span>
+            <input type="hidden" id="selectedProductsInput" name="selectedProducts" required />
+          </div>
+
+          <div class="form-group">
+            <label for="clientQuery">{form.queryLabel}</label>
+            <textarea id="clientQuery" name="clientQuery" rows="5" required placeholder={form.queryPlaceholder}></textarea>
+          </div>
+
+          <button type="submit" class="btn-submit">{form.submitButton}</button>
+        </form>
+      </div>
+
+    </div>
+  </div>
+
+  <div id="successModal" class="modal hidden">
+    <div class="modal-content">
+      <div class="modal-icon">✓</div>
+      <h3>{modal.heading}</h3>
+      <p>{modal.text}</p>
+
+      <ul id="modalProductSummary" class="modal-product-summary"></ul>
+
+      <button id="closeModalBtn" class="btn-submit btn-modal-close" data-home={url('/')}>{modal.button}</button>
+    </div>
+  </div>
+
+  <script type="application/json" id="choicesByCategoryId" set:html={JSON.stringify(choicesByCategoryId)} />
+</Layout>
+
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const categorySelect = document.getElementById('productCategory') as HTMLSelectElement;
+    const subProductSelect = document.getElementById('subProduct') as HTMLSelectElement;
+    const subProductGroup = document.getElementById('subProductGroup') as HTMLElement;
+    const addProductBtn = document.getElementById('addProductBtn') as HTMLButtonElement;
+    const selectedProductsContainer = document.getElementById('selectedProductsContainer') as HTMLElement;
+    const selectedProductsInput = document.getElementById('selectedProductsInput') as HTMLInputElement;
+    const productValidationError = document.getElementById('productValidationError') as HTMLElement;
+    const form = document.getElementById('quoteForm') as HTMLFormElement;
+
+    const successModal = document.getElementById('successModal') as HTMLElement;
+    const modalProductSummary = document.getElementById('modalProductSummary') as HTMLElement;
+    const closeModalBtn = document.getElementById('closeModalBtn') as HTMLButtonElement;
+
+    // Category -> list of specific products, generated from site.config.ts
+    const productMapping: Record<string, string[]> = JSON.parse(
+      document.getElementById('productMapping')?.textContent ?? '{}',
+    );
+
+    // State array for added products
+    let selectedProductsList: { category: string; subProduct: string }[] = [];
+
+    const escapeHtml = (value: string) =>
+      value.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);
+
+    // Render active list elements
+    function renderSelectedProducts() {
+      selectedProductsContainer.innerHTML = '';
+
+      if (selectedProductsList.length === 0) {
+        selectedProductsContainer.innerHTML = '<span class="no-products-text">No products added yet. Select a category and product above to build your inquiry.</span>';
+        selectedProductsInput.value = '';
+      } else {
+        selectedProductsInput.value = JSON.stringify(selectedProductsList);
+        productValidationError.classList.add('hidden'); // Clear error state
+
+        selectedProductsList.forEach((prod, index) => {
+          const badge = document.createElement('div');
+          badge.className = 'product-badge';
+          badge.innerHTML = `
+            <span><strong>${escapeHtml(prod.category)}:</strong> ${escapeHtml(prod.subProduct)}</span>
+            <button type="button" class="remove-badge-btn" data-index="${index}" aria-label="Remove Product">&times;</button>
+          `;
+          selectedProductsContainer.appendChild(badge);
+        });
+      }
+    }
+
+    // Handle primary category change
+    categorySelect.addEventListener('change', () => {
+      const selectedCategory = categorySelect.value;
+
+      // Reset the secondary dropdown
+      subProductSelect.innerHTML = '<option value="">{form.subProductPlaceholder}</option>';
+      addProductBtn.disabled = true;
+
+      if (selectedCategory && productMapping[selectedCategory]) {
+        productMapping[selectedCategory].forEach((item) => {
+          const option = document.createElement('option');
+          option.value = item;
+          option.textContent = item;
+          subProductSelect.appendChild(option);
+        });
+        subProductGroup.classList.remove('hidden');
+      } else {
+        subProductGroup.classList.add('hidden');
+      }
+    });
+
+    // Toggle Add Product button on sub product selection
+    subProductSelect.addEventListener('change', () => {
+      addProductBtn.disabled = !subProductSelect.value;
+    });
+
+    // Add product action
+    addProductBtn.addEventListener('click', () => {
+      const category = categorySelect.value;
+      const subProduct = subProductSelect.value;
+
+      if (category && subProduct) {
+        const alreadyAdded = selectedProductsList.some(
+          (item) => item.category === category && item.subProduct === subProduct,
+        );
+
+        if (!alreadyAdded) {
+          selectedProductsList.push({ category, subProduct });
+          renderSelectedProducts();
+        }
+
+        subProductSelect.value = '';
+        addProductBtn.disabled = true;
+      }
+    });
+
+    // Event delegation for removing badges
+    selectedProductsContainer.addEventListener('click', (e) => {
+      const target = e.target as HTMLElement;
+      if (target.classList.contains('remove-badge-btn')) {
+        const index = parseInt(target.getAttribute('data-index') ?? '-1', 10);
+        selectedProductsList.splice(index, 1);
+        renderSelectedProducts();
+      }
+    });
+
+    // Form submission handler (demo only: nothing is sent anywhere)
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+
+      if (selectedProductsList.length === 0) {
+        productValidationError.classList.remove('hidden');
+        selectedProductsContainer.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return;
+      }
+
+      modalProductSummary.innerHTML = selectedProductsList.map((item) => `
+        <li>
+          <span class="bullet">✓</span>
+          <span><strong>${escapeHtml(item.category)}</strong> &mdash; ${escapeHtml(item.subProduct)}</span>
+        </li>
+      `).join('');
+
+      successModal.classList.remove('hidden');
+
+      form.reset();
+      selectedProductsList = [];
+      renderSelectedProducts();
+      subProductGroup.classList.add('hidden');
+    });
+
+    // Close modal and return home (base-path aware)
+    closeModalBtn.addEventListener('click', () => {
+      window.location.href = closeModalBtn.dataset.home ?? './';
+    });
+  });
+</script>
+
+<script>
+  const categorySelect = document.getElementById('productCategory') as HTMLSelectElement;
+  const subProductSelect = document.getElementById('subProduct') as HTMLSelectElement;
+  const subProductGroup = document.getElementById('subProductGroup') as HTMLElement;
+  const addProductBtn = document.getElementById('addProductBtn') as HTMLButtonElement;
+  const selectedProductsContainer = document.getElementById('selectedProductsContainer') as HTMLElement;
+  const selectedProductsInput = document.getElementById('selectedProductsInput') as HTMLInputElement;
+  const productValidationError = document.getElementById('productValidationError') as HTMLElement;
+  const form = document.getElementById('quoteForm') as HTMLFormElement;
+
+  const successModal = document.getElementById('successModal') as HTMLElement;
+  const modalProductSummary = document.getElementById('modalProductSummary') as HTMLElement;
+  const closeModalBtn = document.getElementById('closeModalBtn') as HTMLButtonElement;
+
+  const emptyText = selectedProductsContainer.dataset.emptyText ?? '';
+  const removeLabel = selectedProductsContainer.dataset.removeLabel ?? '';
+  const subProductPlaceholder = subProductSelect.options[0].textContent ?? '';
+
+  // Category id (`<product slug>:<section index>`) -> specific products
+  const choicesByCategoryId: Record<string, string[]> = JSON.parse(
+    document.getElementById('choicesByCategoryId')?.textContent ?? '{}',
+  );
+
+  let selectedProductsList: { categoryId: string; category: string; subProduct: string }[] = [];
+
+  const escapeHtml = (value: string) =>
+    value.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);
+
+  // "Product name: Section title" for the selected category
+  function selectedCategoryLabel(): string {
+    const option = categorySelect.selectedOptions[0];
+    const group = option.parentElement as HTMLOptGroupElement;
+    return `${group.label}: ${option.textContent}`;
+  }
+
+  function renderSelectedProducts() {
+    if (selectedProductsList.length === 0) {
+      selectedProductsContainer.innerHTML = `<span class="no-products-text">${escapeHtml(emptyText)}</span>`;
+      selectedProductsInput.value = '';
+      return;
+    }
+
+    selectedProductsInput.value = JSON.stringify(selectedProductsList);
+    productValidationError.classList.add('hidden');
+    selectedProductsContainer.innerHTML = selectedProductsList
+      .map((prod, index) => `
+        <div class="product-badge">
+          <span><strong>${escapeHtml(prod.category)}:</strong> ${escapeHtml(prod.subProduct)}</span>
+          <button type="button" class="remove-badge-btn" data-index="${index}" aria-label="${escapeHtml(removeLabel)}">&times;</button>
+        </div>
+      `)
+      .join('');
+  }
+
+  categorySelect.addEventListener('change', () => {
+    const choices = choicesByCategoryId[categorySelect.value];
+
+    subProductSelect.innerHTML = '';
+    subProductSelect.add(new Option(subProductPlaceholder, ''));
+    addProductBtn.disabled = true;
+
+    if (choices) {
+      choices.forEach((item) => subProductSelect.add(new Option(item, item)));
+      subProductGroup.classList.remove('hidden');
+    } else {
+      subProductGroup.classList.add('hidden');
+    }
+  });
+
+  subProductSelect.addEventListener('change', () => {
+    addProductBtn.disabled = !subProductSelect.value;
+  });
+
+  addProductBtn.addEventListener('click', () => {
+    const categoryId = categorySelect.value;
+    const subProduct = subProductSelect.value;
+    if (!categoryId || !subProduct) return;
+
+    const alreadyAdded = selectedProductsList.some(
+      (item) => item.categoryId === categoryId && item.subProduct === subProduct,
+    );
+    if (!alreadyAdded) {
+      selectedProductsList.push({ categoryId, category: selectedCategoryLabel(), subProduct });
+      renderSelectedProducts();
+    }
+
+    subProductSelect.value = '';
+    addProductBtn.disabled = true;
+  });
+
+  selectedProductsContainer.addEventListener('click', (e) => {
+    const target = e.target as HTMLElement;
+    if (target.classList.contains('remove-badge-btn')) {
+      selectedProductsList.splice(Number(target.dataset.index), 1);
+      renderSelectedProducts();
+    }
+  });
+
+  // Demo only: nothing is sent anywhere. Wire this to a form service for real use.
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+
+    if (selectedProductsList.length === 0) {
+      productValidationError.classList.remove('hidden');
+      selectedProductsContainer.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+
+    modalProductSummary.innerHTML = selectedProductsList
+      .map((item) => `
+        <li>
+          <span class="bullet">✓</span>
+          <span><strong>${escapeHtml(item.category)}</strong> &mdash; ${escapeHtml(item.subProduct)}</span>
+        </li>
+      `)
+      .join('');
+
+    successModal.classList.remove('hidden');
+
+    form.reset();
+    selectedProductsList = [];
+    renderSelectedProducts();
+    subProductGroup.classList.add('hidden');
+  });
+
+  // Data attribute keeps the home link base-path aware
+  closeModalBtn.addEventListener('click', () => {
+    window.location.href = closeModalBtn.dataset.home ?? './';
+  });
+</script>
+
+<style>
+  .contact-grid {
+    display: grid;
+    grid-template-columns: 1fr 2fr;
+    gap: 48px;
+  }
+
+  .contact-info {
+    padding-top: 16px;
+  }
+
+  .contact-info h2 {
+    color: var(--color-dark);
+    font-size: 2rem;
+    margin-bottom: 16px;
+  }
+
+  .contact-info > p {
+    color: var(--color-muted);
+    margin-bottom: 32px;
+  }
+
+  .info-block {
+    margin-bottom: 24px;
+    padding: 24px;
+    background-color: var(--color-white);
+    border-radius: 8px;
+    border-left: 4px solid var(--color-primary);
+    box-shadow: 0 2px 4px color-mix(in srgb, var(--color-black) 2%, transparent);
+  }
+
+  .info-block h3 {
+    color: var(--color-primary-dark);
+    font-size: 1.125rem;
+    margin-bottom: 12px;
+  }
+
+  .info-block p {
+    color: var(--color-text);
+    margin-bottom: 8px;
+  }
+
+  /* Form Styles */
+  .contact-form-container {
+    padding: 48px;
+  }
+
+  .form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+  }
+
+  .form-group {
+    margin-bottom: 24px;
+    transition: all 0.3s ease;
+  }
+
+  .form-group label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 600;
+    color: var(--color-dark);
+    font-size: 0.95rem;
+  }
+
+  .form-group input,
+  .form-group select,
+  .form-group textarea {
+    width: 100%;
+    padding: 14px;
+    border: 1px solid var(--color-border-strong);
+    border-radius: 6px;
+    font-family: inherit;
+    font-size: 1rem;
+    color: var(--color-text);
+    background-color: var(--color-surface);
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .form-group input:focus,
+  .form-group select:focus,
+  .form-group textarea:focus {
+    outline: none;
+    border-color: var(--color-primary);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 10%, transparent);
+    background-color: var(--color-white);
+  }
+
+  /* International phone input styles */
+  .phone-input-wrapper {
+    display: flex;
+    gap: 12px;
+  }
+
+  .form-group .country-code-select {
+    width: 140px;
+    flex-shrink: 0;
+    cursor: pointer;
+  }
+
+  /* Multi-Product Box Layout Styles */
+  .product-selector-box {
+    background-color: var(--color-surface-muted);
+    border: 1px solid var(--color-border);
+    padding: 24px;
+    border-radius: 8px;
+    margin-bottom: 24px;
+  }
+
+  .selector-box-title {
+    display: block;
+    font-weight: 700;
+    color: var(--color-dark);
+    font-size: 1rem;
+    margin-bottom: 16px;
+    border-left: 3px solid var(--color-primary);
+    padding-left: 10px;
+  }
+
+  .sub-product-action-row {
+    display: flex;
+    gap: 12px;
+  }
+
+  .sub-product-action-row select {
+    flex-grow: 1;
+  }
+
+  .btn-add-product {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 0 24px;
+    background-color: transparent;
+    color: var(--color-primary);
+    border: 2px solid var(--color-primary);
+    border-radius: 6px;
+    font-weight: 700;
+    font-size: 0.95rem;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    white-space: nowrap;
+  }
+
+  .btn-add-product:hover:not(:disabled) {
+    background-color: var(--color-primary);
+    color: var(--color-white);
+    transform: translateY(-1px);
+  }
+
+  .btn-add-product:disabled {
+    border-color: var(--color-on-dark-muted);
+    color: var(--color-disabled);
+    cursor: not-allowed;
+  }
+
+  /* Selected Products list area */
+  .selected-products-title {
+    display: block;
+    font-weight: 600;
+    color: var(--color-dark);
+    font-size: 0.95rem;
+    margin-bottom: 8px;
+  }
+
+  .selected-products-container {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 16px;
+    background-color: var(--color-surface);
+    border: 2px dashed var(--color-border);
+    border-radius: 8px;
+    min-height: 56px;
+    align-items: center;
+  }
+
+  .selected-products-container :global(.no-products-text) {
+    color: var(--color-muted);
+    font-size: 0.875rem;
+    font-style: italic;
+  }
+
+  .selected-products-container :global(.product-badge) {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background-color: color-mix(in srgb, var(--color-primary) 12%, var(--color-white));
+    color: var(--color-primary-dark);
+    border: 1px solid color-mix(in srgb, var(--color-primary) 30%, var(--color-white));
+    padding: 6px 14px;
+    border-radius: 9999px;
+    font-size: 0.875rem;
+    box-shadow: 0 1px 2px color-mix(in srgb, var(--color-black) 5%, transparent);
+    animation: badgePop 0.2s ease-out;
+  }
+
+  @keyframes badgePop {
+    from {
+      opacity: 0;
+      transform: scale(0.92);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+
+  .selected-products-container :global(.remove-badge-btn) {
+    background: none;
+    border: none;
+    color: var(--color-primary);
+    font-size: 1.25rem;
+    line-height: 1;
+    cursor: pointer;
+    padding: 0 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+
+  .selected-products-container :global(.remove-badge-btn:hover) {
+    background-color: var(--color-primary);
+    color: var(--color-white);
+  }
+
+  .validation-error {
+    display: block;
+    color: var(--color-danger);
+    font-size: 0.85rem;
+    font-weight: 600;
+    margin-top: 8px;
+  }
+
+  optgroup {
+    font-weight: 700;
+    color: var(--color-primary-dark);
+  }
+
+  .btn-submit {
+    display: block;
+    width: 100%;
+    padding: 16px;
+    background-color: var(--color-primary);
+    color: var(--color-white);
+    font-size: 1.125rem;
+    font-weight: 700;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background-color 0.2s ease, transform 0.2s ease;
+  }
+
+  .btn-submit:hover {
+    background-color: var(--color-primary-dark);
+    transform: translateY(-2px);
+  }
+
+  /* Modal Styles */
+  .modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: color-mix(in srgb, var(--color-darker) 75%, transparent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+  }
+
+  .modal-content {
+    background-color: var(--color-white);
+    padding: 40px;
+    border-radius: 12px;
+    max-width: 500px;
+    width: 90%;
+    text-align: center;
+    box-shadow: 0 25px 50px -12px color-mix(in srgb, var(--color-black) 25%, transparent);
+    animation: modalSlideUp 0.4s ease-out forwards;
+  }
+
+  @keyframes modalSlideUp {
+    from {
+      opacity: 0;
+      transform: translateY(20px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .modal-icon {
+    width: 72px;
+    height: 72px;
+    background-color: var(--color-success-bg);
+    color: var(--color-success);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 36px;
+    font-weight: bold;
+    margin: 0 auto 24px auto;
+  }
+
+  .modal-content h3 {
+    color: var(--color-dark);
+    font-size: 1.75rem;
+    margin-bottom: 12px;
+  }
+
+  .modal-content p {
+    color: var(--color-muted);
+    margin-bottom: 20px;
+    line-height: 1.6;
+    font-size: 0.95rem;
+  }
+
+  /* Success Modal Product Summary Items */
+  .modal-product-summary {
+    list-style: none;
+    text-align: left;
+    max-height: 180px;
+    overflow-y: auto;
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: 6px;
+    padding: 12px 16px;
+  }
+
+  .modal-product-summary :global(li) {
+    font-size: 0.9rem;
+    color: var(--color-text);
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+
+  .modal-product-summary :global(li:last-child) {
+    margin-bottom: 0;
+  }
+
+  .modal-product-summary :global(li .bullet) {
+    color: var(--color-success);
+    font-weight: bold;
+  }
+
+  .btn-modal-close {
+    width: auto;
+    padding: 12px 32px;
+    margin: 24px auto 0 auto;
+  }
+
+  .hidden {
+    display: none;
+  }
+
+  @media (max-width: 992px) {
+    .contact-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (max-width: 768px) {
+    .form-row {
+      grid-template-columns: 1fr;
+      gap: 0;
+    }
+    .sub-product-action-row {
+      flex-direction: column;
+    }
+    .btn-add-product {
+      width: 100%;
+      height: 48px;
+    }
+    .contact-form-container {
+      padding: 32px 24px;
+    }
+  }
+</style>

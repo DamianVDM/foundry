@@ -1,0 +1,64 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { site } from '../../site.config';
+import { url } from '../../utils/url';
+
+export function getStaticPaths() {
+  return site.products.map((product) => ({
+    params: { slug: product.slug },
+    props: { product },
+  }));
+}
+
+const { product } = Astro.props;
+const { productPage } = site;
+---
+
+<Layout title={product.name} description={product.summary}>
+  <header class="page-header">
+    <div class="header-overlay" style={`background-image: url('${product.image.src}')`}></div>
+    <div class="container header-content">
+      <h1>{product.name}</h1>
+      <p>{product.summary}</p>
+    </div>
+  </header>
+
+  <div class="content-section container">
+    <a href={url('/#products')} class="btn-return">
+      <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="19" y1="12" x2="5" y2="12"></line>
+        <polyline points="12 19 5 12 12 5"></polyline>
+      </svg>
+      {productPage.backLabel}
+    </a>
+
+    <div class="spec-grid">
+      {product.sections.map((section, index) => (
+        <div
+          class:list={['spec-card', { 'highlight-card': index === 0 }]}
+          data-badge={index === 0 ? productPage.highlightLabel : undefined}
+        >
+          <h2>{section.title}</h2>
+          {section.groups.map((group) => (
+            <div class="spec-group">
+              <h3 class="spec-title">{group.heading}</h3>
+              <ul class="spec-list">
+                {group.items.map((item) => (
+                  <li>{item}</li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      ))}
+    </div>
+  </div>
+
+  <section class="cta-section">
+    <div class="container cta-content">
+      <h2>{productPage.cta.heading}</h2>
+      <p>{productPage.cta.text.replace('{name}', product.name)}</p>
+      <a href={url('/contact')} class="btn-light">{productPage.cta.button}</a>
+    </div>
+  </section>
+</Layout>

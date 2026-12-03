@@ -1,0 +1,38 @@
+/*
+ * Foundry theme tokens: the one place to change colours and fonts.
+ * Every colour used by the site is defined here as a CSS custom property;
+ * component styles only reference these variables.
+ */
+:root {
+  /* Brand accent: buttons, links, active states, call-to-action bands */
+  --color-primary: #2a7f7a;
+  --color-primary-dark: #1f6460;
+
+  /* Headings, hero and page-header backgrounds */
+  --color-dark: #1f3547;
+  --color-darker: #14232f;
+
+  /* Page background and panel/border tones */
+  --color-surface: #f3f5f4;
+  --color-surface-muted: #eaeeed;
+  --color-border: #dadfdd;
+  --color-border-strong: #c3cbc8;
+  --color-white: #ffffff;
+  --color-black: #000000;
+
+  /* Light tint of the accent, used for badges on dark hero backgrounds */
+  --color-accent-light: #9fe3dc;
+
+  /* Body text, muted (secondary) text, disabled controls */
+  --color-text: #43525a;
+  --color-muted: #7a8a90;
+  --color-disabled: #9aa7ab;
+  --color-on-dark-muted: #cbd5e1;
+
+  /* Feedback colours */
+  --color-success: #16a34a;
+  --color-success-bg: #dcfce7;
+  --color-danger: #ef4444;
+
+  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}

@@ -1,0 +1,253 @@
+---
+import { Image } from 'astro:assets';
+import Layout from '../layouts/Layout.astro';
+import { site } from '../site.config';
+import { url } from '../utils/url';
+
+const { home, products } = site;
+---
+
+<Layout>
+  <header class="hero">
+    <div class="hero-carousel-container">
+      {home.heroSlides.map((slide, idx) => (
+        <div class:list={['hero-slide', { active: idx === 0 }]} style={`background-image: url('${slide.src}')`}></div>
+      ))}
+    </div>
+
+    <div class="hero-tint"></div>
+
+    <div class="container hero-content">
+      <span class="badge">{home.badge}</span>
+      <h1>{home.headline}</h1>
+      <p>{home.subheadline}</p>
+      <div class="hero-buttons">
+        <a href="#products" class="btn btn-primary">{home.primaryCta}</a>
+        <a href={url('/contact')} class="btn btn-secondary">{home.secondaryCta}</a>
+      </div>
+    </div>
+
+    <div class="carousel-nav">
+      {home.heroSlides.map((_, idx) => (
+        <button class:list={['carousel-dot', { active: idx === 0 }]} data-slide={idx} aria-label={`Go to slide ${idx + 1}`}></button>
+      ))}
+    </div>
+  </header>
+
+  <section id="products" class="products-section container">
+    <div class="divider2"></div>
+    <div class="section-header">
+      <h2>{home.productsHeading}</h2>
+      <div class="divider"></div>
+      <p>{home.productsIntro}</p>
+    </div>
+
+    <div class="products-grid">
+      {products.map((product) => (
+        <article class="product-card">
+          <div class="card-image-wrapper">
+            <Image
+              src={product.image}
+              alt={product.name}
+              width={600}
+              height={400}
+              loading="lazy"
+            />
+          </div>
+          <div class="card-content">
+            <h3>{product.name}</h3>
+            <p>{product.summary}</p>
+            <a href={url(`/products/${product.slug}`)} class="card-link">
+              {home.cardLinkLabel}
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-left: 6px;">
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+                <polyline points="12 5 19 12 12 19"></polyline>
+              </svg>
+            </a>
+          </div>
+        </article>
+      ))}
+    </div>
+  </section>
+  <div class="divider2"></div>
+
+  <section class="cta-section">
+    <div class="cta-content container">
+      <h2>{home.cta.heading}</h2>
+      <p>{home.cta.text}</p>
+      <a href={url('/contact')} class="btn-light">{home.cta.button}</a>
+    </div>
+  </section>
+</Layout>
+
+<script>
+  import { initCarousel } from '../scripts/carousel';
+
+  initCarousel({ slides: '.hero-slide', indicators: '.carousel-dot', interval: 6000 });
+</script>
+
+<style>
+  /* --- Carousel Hero Layout Styles --- */
+  .hero {
+    position: relative;
+    height: 650px;
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+    background-color: var(--color-dark); /* Safe fallback base dark color */
+  }
+
+  /* Full Bleed Carousel Container */
+  .hero-carousel-container {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 1;
+  }
+
+  .hero-slide {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-size: cover;
+    background-position: center;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 1.2s cubic-bezier(0.25, 1, 0.5, 1), visibility 1.2s ease;
+    will-change: opacity;
+  }
+
+  /* Increased active background visibility to make details highly discernible */
+  .hero-slide.active {
+    opacity: 0.65; /* Sourced to preserve details clearly */
+    visibility: visible;
+  }
+
+  /* Lightened dynamic mask using cohesive tints of your custom color palette.
+    Replaced heavy solid dark grays with a subtle, professional linear-gradient.
+  */
+  .hero-tint {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(
+      to right,
+      color-mix(in srgb, var(--color-darker) 65%, transparent) 0%,
+      color-mix(in srgb, var(--color-dark) 25%, transparent) 100%
+    );
+    z-index: 2;
+  }
+
+  .hero-content {
+    position: relative;
+    z-index: 3;
+    max-width: 750px;
+    animation: contentReveal 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+
+  @keyframes contentReveal {
+    from {
+      opacity: 0;
+      transform: translateY(15px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  /* Slider Navigation Dot Elements */
+  .carousel-nav {
+    position: absolute;
+    bottom: 32px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 4;
+    display: flex;
+    gap: 12px;
+    align-items: center;
+  }
+
+  .carousel-dot {
+    width: 24px;
+    height: 6px;
+    border-radius: 9999px;
+    background-color: color-mix(in srgb, var(--color-white) 30%, transparent);
+    border: none;
+    cursor: pointer;
+    transition: all 0.3s cubic-bezier(0.25, 1, 0.5, 1);
+    outline: none;
+    padding: 0;
+  }
+
+  .carousel-dot:hover {
+    background-color: color-mix(in srgb, var(--color-white) 50%, transparent);
+  }
+
+  .carousel-dot.active {
+    background-color: var(--color-primary); /* Accent */
+    width: 48px; /* Capsule expansion */
+  }
+
+  /* --- Navigation CTA Details --- */
+  .hero-buttons {
+    display: flex;
+    gap: 16px;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 14px 28px;
+    font-size: 1rem;
+    font-weight: 600;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .btn-primary {
+    background-color: var(--color-primary);
+    color: var(--color-white);
+    border: none;
+  }
+
+  .btn-primary:hover {
+    background-color: var(--color-primary-dark);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px color-mix(in srgb, var(--color-primary) 30%, transparent);
+  }
+
+  .btn-secondary {
+    background-color: transparent;
+    color: var(--color-white);
+    border: 1px solid color-mix(in srgb, var(--color-white) 40%, transparent);
+    backdrop-filter: blur(4px);
+  }
+
+  .btn-secondary:hover {
+    background-color: color-mix(in srgb, var(--color-white) 10%, transparent);
+    border-color: var(--color-white);
+    transform: translateY(-2px);
+  }
+
+  @media (max-width: 768px) {
+    .hero {
+      height: 550px;
+    }
+    .hero-buttons {
+      flex-direction: column;
+      gap: 12px;
+    }
+    .btn {
+      width: 100%;
+    }
+  }
+</style>
