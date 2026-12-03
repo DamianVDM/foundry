@@ -358,6 +358,21 @@ a {
     color: var(--color-muted);
 }
 
+.footer-credit {
+    margin-top: 8px;
+    font-size: 0.8125rem;
+}
+
+.footer-credit a {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+.footer-credit a:hover {
+    color: var(--color-primary);
+}
+
 .footer-social {
     list-style: none;
     display: flex;

@@ -40,7 +40,7 @@ An Astro template for small-business product-catalogue sites.
 
 ### Site details
 
-Edit `src/site.config.ts`: `name`, `tagline`, `description`, `contact`, `nav`, `footer`, `social`, `regions` (dialling codes in the inquiry form), and the copy for each page (`home`, `productPage`, `contactPage`, `gallery`). Set `inFooter: true` on a `nav` entry to list it in the footer.
+Edit `src/site.config.ts`: `name`, `tagline`, `description`, `contact`, `nav`, `footer`, `social`, `regions` (dialling codes in the inquiry form), and the copy for each page (`home`, `productPage`, `contactPage`, `gallery`). Set `inFooter: true` on a `nav` entry to list it in the footer. `footer.showCredit` toggles the "Built with Foundry" credit (see [Credit](#credit)).
 
 ### Adding a product
 
@@ -124,6 +124,10 @@ MSYS_NO_PATHCONV=1 BASE_PATH=/foundry npm run build && npm run preview
     └── site.config.ts             All site content
 ```
 
+## Credit
+
+Sites built from Foundry show a small "Built with Foundry" link in the footer, linking back to this repo. If you use Foundry, please keep it. It's how the template gets found and how its author gets credit. You can turn it off with `footer.showCredit: false` in `src/site.config.ts`.
+
 ## License
 
-[MIT](LICENSE) &copy; 2026 Damian Van Der Merwe
+[MIT](LICENSE) &copy; 2026 Damian Van Der Merwe. You're free to use, change and ship Foundry, including commercially. The one thing MIT asks is that you keep the copyright notice and the `LICENSE` file in your copy.
