@@ -1,7 +1,7 @@
-name: Build
+name: PR build check
 
-# Builds every pull request the same way the Pages deploy does, so a broken
-# build is caught before it reaches main.
+# Builds every pull request the way the Pages deploy (deploy.yml) does, so a
+# broken build is caught before it reaches main.
 on:
   pull_request:
     branches: [ main ]
@@ -10,16 +10,26 @@ permissions:
   contents: read
 
 jobs:
+  # The job name "build" is the required status check in the "Protect main"
+  # ruleset. Renaming it means updating the ruleset too.
   build:
     runs-on: ubuntu-latest
     env:
+      # Keep in step with deploy.yml.
       SITE_URL: https://damianvdm.github.io
       BASE_PATH: /foundry
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - name: Check out the repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node (version from .nvmrc)
+        uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
-      - run: npm ci
-      - run: npm run build
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build the site
+        run: npm run build

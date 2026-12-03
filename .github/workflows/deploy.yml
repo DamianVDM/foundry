@@ -19,6 +19,7 @@ jobs:
     env:
       # Origin and sub-path of the deployed site (read by astro.config.mjs).
       # For a user site or custom domain, set BASE_PATH to "/".
+      # Keep in step with build.yml.
       SITE_URL: https://damianvdm.github.io
       BASE_PATH: /foundry
     steps:
@@ -28,7 +29,7 @@ jobs:
       - name: Install dependencies, build, and upload your site
         uses: withastro/action@v6
         with:
-          node-version: 24 # Active LTS; Astro 7 needs Node >=22.23.4
+          node-version: 24 # Keep in step with .nvmrc (used by build.yml); Astro 7 needs >=22.23.4
 
   deploy:
     needs: build
