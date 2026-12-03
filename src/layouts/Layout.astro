@@ -16,6 +16,10 @@ const pageTitle = title ? `${title} | ${site.name}` : `${site.name} | ${site.tag
 const path = stripBase(Astro.url.pathname);
 const footerLinks = site.nav.filter((link) => link.inFooter);
 const { footer } = site;
+// The copyright line ends the name with a full stop; skip it if the name
+// already ends in punctuation (e.g. "Acme Supply Co.").
+const trimmedName = site.name.trim();
+const copyrightName = /[.!?]$/.test(trimmedName) ? trimmedName : `${trimmedName}.`;
 
 const isActive = (link: { href: string; match?: string }) => {
   const target = (link.match ?? link.href).split('#')[0].replace(/\/+$/, '') || '/';
@@ -112,10 +116,10 @@ const crispScript = crispId
         </div>
       </div>
       <div class="container footer-bottom">
-        <p>&copy; {new Date().getFullYear()} {site.name.replace(/\.?$/, '.')} {footer.rights}</p>
+        <p>&copy; {new Date().getFullYear()} {copyrightName} {footer.rights}</p>
         {footer.showCredit && (
           <p class="footer-credit">
-            Built with <a href="https://github.com/DamianVDM/foundry" target="_blank" rel="noopener">Foundry</a>
+            {footer.creditLabel} <a href="https://github.com/DamianVDM/foundry" target="_blank" rel="noopener noreferrer">Foundry</a>
           </p>
         )}
       </div>

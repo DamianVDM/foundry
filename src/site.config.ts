@@ -138,6 +138,8 @@ export const site = {
      * false to hide it.
      */
     showCredit: true,
+    /** Text before the "Foundry" link in the credit. */
+    creditLabel: 'Built with',
   },
 
   home: {
