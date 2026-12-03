@@ -24,7 +24,7 @@ An Astro template for small-business product-catalogue sites.
 ## Quick start
 
 1. Click **Use this template** on GitHub (or clone the repo).
-2. Install dependencies (Node 22.12 or newer):
+2. Install dependencies (Node 24 LTS recommended, 22.23.4 or newer required; `.nvmrc` pins 24):
 
    ```sh
    npm install

@@ -23,12 +23,12 @@ jobs:
       BASE_PATH: /foundry
     steps:
       - name: Checkout your repository using git
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Install dependencies, build, and upload your site
-        uses: withastro/action@v3
+        uses: withastro/action@v6
         with:
-          node-version: 22 # Explicitly use Node.js 22 to satisfy Astro 6's >=22.12.0 requirement
+          node-version: 24 # Active LTS; Astro 7 needs Node >=22.23.4
 
   deploy:
     needs: build
@@ -39,4 +39,4 @@ jobs:
     steps:
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
