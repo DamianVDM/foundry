@@ -132,6 +132,12 @@ export const site = {
     emailLabel: 'Email:',
     phoneLabel: 'Phone:',
     rights: 'All rights reserved.',
+    /**
+     * "Built with Foundry" credit in the footer. Foundry is MIT licensed and
+     * free to use; keeping this link is a kind way to credit it. Set to
+     * false to hide it.
+     */
+    showCredit: true,
   },
 
   home: {

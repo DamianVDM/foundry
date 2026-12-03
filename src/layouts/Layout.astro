@@ -112,7 +112,12 @@ const crispScript = crispId
         </div>
       </div>
       <div class="container footer-bottom">
-        <p>&copy; {new Date().getFullYear()} {site.name}. {footer.rights}</p>
+        <p>&copy; {new Date().getFullYear()} {site.name.replace(/\.?$/, '.')} {footer.rights}</p>
+        {footer.showCredit && (
+          <p class="footer-credit">
+            Built with <a href="https://github.com/DamianVDM/foundry" target="_blank" rel="noopener">Foundry</a>
+          </p>
+        )}
       </div>
     </footer>
   </body>
