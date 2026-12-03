@@ -3,7 +3,6 @@
 An Astro template for small-business product-catalogue sites.
 
 ![Foundry screenshot](docs/screenshot.png)
-<!-- TODO: add a screenshot of the home page at docs/screenshot.png -->
 
 **Live demo:** https://damianvdm.github.io/foundry/
 
