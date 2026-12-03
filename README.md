@@ -130,4 +130,4 @@ Sites built from Foundry show a small "Built with Foundry" link in the footer, l
 
 ## License
 
-[MIT](LICENSE) &copy; 2026 Damian Van Der Merwe. You're free to use, change and ship Foundry, including commercially, as long as you keep the copyright notice and the `LICENSE` file in your copy.
+[MIT](LICENSE) &copy; 2026 Damian Van Der Merwe. You're free to use, change and ship Foundry, including commercially. The one thing MIT asks is that you keep the copyright notice and the `LICENSE` file in your copy.
